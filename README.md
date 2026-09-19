@@ -18,9 +18,9 @@ User (Streamlit) → FastAPI → AI Agent (Claude) → AWS APIs → Response
 ```
 
 ### Components:
-- **Frontend**: Streamlit chat interface
-- **Backend**: FastAPI server with CORS
-- **AI Agent**: Claude 3.5 Sonnet with function calling
+- **Frontend**: Streamlit chat interface (`frontend/`)
+- **Backend**: FastAPI server with CORS (`backend/api/`)
+- **AI Agent**: Claude Haiku with function calling (`backend/core/`)
 - **AWS Integration**: Cloud Control API + CloudWatch Logs
 
 ## 🚀 Quick Start
@@ -31,18 +31,20 @@ User (Streamlit) → FastAPI → AI Agent (Claude) → AWS APIs → Response
 - AWS Account with appropriate permissions
 - Anthropic API key
 
-### 1. Clone the Repository
+### 1. Download the Zip File
 
 ```bash
-git clone <your-repo-url>
-cd agentic-aws-demo
+cd agentic-aws-resource-management
 ```
 
 ### 2. Create Virtual Environment
 
 ```bash
 python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
+
+# On Mac: source venv/bin/activate  
+
+# On Windows: venv\Scripts\activate
 ```
 
 ### 3. Install Dependencies
@@ -51,9 +53,73 @@ source venv/bin/activate  # On Windows: venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-### 4. Environment Setup
+### 4. AWS Account Setup
 
-Create a `.env` file in the project root:
+#### Step 4.1 — Create an IAM User
+
+1. Sign in to the [AWS Management Console](https://console.aws.amazon.com/)
+2. Navigate to **IAM** → **Users** → **Create user**
+3. Enter a username (e.g., `agentic-aws-demo-user`)
+4. Leave "Provide user access to the AWS Management Console" **unchecked** (programmatic access only)
+5. Click **Next**
+
+#### Step 4.2 — Create an IAM Policy
+
+1. In a new tab, go to **IAM** → **Policies** → **Create policy**
+2. Click the **JSON** tab and replace the default content with the following:
+
+```json
+{
+	"Version": "2012-10-17",
+	"Statement": [
+		{
+			"Sid": "VisualEditor0",
+			"Effect": "Allow",
+			"Action": [
+				"cloudformation:ListResources",
+				"cloudformation:DeleteResource",
+				"cloudformation:GetResource",
+				"logs:DescribeLogGroups",
+				"cloudformation:UpdateResource",
+				"s3:ListAllMyBuckets",
+				"cloudformation:GetResourceRequestStatus",
+				"cloudformation:ListResourceRequests",
+				"cloudformation:CreateResource",
+				"s3:CreateBucket",
+				"s3:ListBucket",
+				"logs:FilterLogEvents"
+			],
+			"Resource": "*"
+		}
+	]
+}
+```
+
+3. Click **Next**, give the policy a name (e.g., `AgenticAWSDemoPolicy`), then click **Create policy**
+
+#### Step 4.3 — Attach the Policy to the User
+
+1. Return to the **IAM → Users** tab and select your new user
+2. Click **Add permissions** → **Attach policies directly**
+3. Search for `AgenticAWSDemoPolicy`, select it, and click **Next** → **Add permissions**
+
+#### Step 4.4 — Generate Access Keys
+
+1. On the user page, go to the **Security credentials** tab
+2. Scroll to **Access keys** → **Create access key**
+3. Select **Local code** as the use case and click **Next** → **Create access key**
+4. **Copy or download the CSV** — the Secret Access Key is only shown once
+5. You will use these values in the `.env` file in the next step
+
+---
+
+### 5. Environment Setup
+
+Create a `.env` file in the project root and add the following variables.
+#### Important: Never share this .env file to anyone and never commit this to your git repository. It will leak your credentials.
+
+#### Create Anthropic API Key here - https://platform.claude.com/settings/keys
+
 
 ```bash
 # Anthropic API Key
@@ -68,50 +134,16 @@ AWS_DEFAULT_REGION=us-east-1
 # AWS_ROLE_ARN=arn:aws:iam::ACCOUNT:role/ROLE_NAME
 ```
 
-### 5. AWS Permissions
-
-Your AWS credentials need the following permissions:
-
-```json
-{
-    "Version": "2012-10-17",
-    "Statement": [
-        {
-            "Effect": "Allow",
-            "Action": [
-                "cloudcontrol:CreateResource",
-                "cloudcontrol:GetResource",
-                "cloudcontrol:UpdateResource",
-                "cloudcontrol:DeleteResource",
-                "cloudcontrol:ListResources",
-                "cloudcontrol:GetResourceRequestStatus"
-            ],
-            "Resource": "*"
-        },
-        {
-            "Effect": "Allow",
-            "Action": [
-                "s3:CreateBucket",
-                "s3:ListBuckets",
-                "logs:FilterLogEvents",
-                "logs:DescribeLogGroups"
-            ],
-            "Resource": "*"
-        }
-    ]
-}
-```
-
 ### 6. Run the Application
 
 #### Start the Backend (FastAPI):
 ```bash
-uvicorn main:app --reload --port 8000
+python3 -m uvicorn backend.api.main:app --reload --port 8000
 ```
 
 #### Start the Frontend (Streamlit):
 ```bash
-streamlit run chat.py --server.port 8501
+streamlit run frontend/chat.py --server.port 8501
 ```
 
 ### 7. Access the Application
@@ -120,7 +152,7 @@ Open your browser and go to: `http://localhost:8501`
 
 ## 💬 Usage Examples
 
-### Infrastructure Management
+### Resource Creation
 
 ```
 User: "Create an S3 bucket for my photos"
@@ -128,6 +160,16 @@ AI: I'll create an S3 bucket for your photos. What would you like to name it?
 
 User: "my-photo-bucket-2024"
 AI: [Creates bucket] ✅ Successfully created S3 bucket 'my-photo-bucket-2024'
+```
+### Resource Listing
+
+```
+User: "Show me all my S3 buckets"
+AI: [Lists resources] You have 5 S3 buckets:
+- my-photo-bucket-2024
+- data-backup-bucket
+- static-website-assets
+- ...
 ```
 
 ### Monitoring & Debugging
@@ -138,17 +180,6 @@ AI: [Queries CloudWatch Logs] Found 3 errors in the last hour:
 - Authentication failed for user 'john@example.com'
 - Invalid token format detected
 - Database connection timeout
-```
-
-### Resource Listing
-
-```
-User: "Show me all my S3 buckets"
-AI: [Lists resources] You have 5 S3 buckets:
-- my-photo-bucket-2024
-- data-backup-bucket
-- static-website-assets
-- ...
 ```
 
 ## 🛠️ Available Tools
@@ -167,12 +198,12 @@ AI: [Lists resources] You have 5 S3 buckets:
 ## 🔧 Configuration
 
 ### Tool Definitions
-Tools are defined in `tools.json`:
+Tools are defined in `backend/tools/tools.json`:
 - `aws_cloud_control`: Infrastructure management operations
 - `cloudwatch_logs`: Log querying and monitoring
 
 ### System Prompts
-AI behavior is controlled by prompts in `prompt.py`:
+AI behavior is controlled by prompts in `backend/config/prompt.py`:
 - Parameter validation rules
 - Error handling instructions
 - Response formatting guidelines
@@ -239,17 +270,23 @@ assumed_role = sts_client.assume_role(
 ## 📁 Project Structure
 
 ```
-agentic-aws-demo/
-├── aws_agent.py          # Main AI agent logic
-├── aws_config.py         # AWS configuration
-├── prompt.py             # AI system prompts
-│── main.py               # FastAPI server
-│── processor.py          # Request processor
-│── app.py                # Streamlit interface
-│── tools.json            # Tool definitions
-├── requirements.txt      # Python dependencies
-├── .env                  # Environment variables
-└── README.md             # This file
+agentic-aws-resource-management/
+├── frontend/
+│   └── chat.py               # Streamlit chat interface
+├── backend/
+│   ├── api/
+│   │   └── main.py           # FastAPI server and route definitions
+│   ├── config/
+│   │   ├── aws_config.py     # AWS credentials and boto3 session setup
+│   │   └── prompt.py         # AI system prompts and summary prompts
+│   ├── core/
+│   │   ├── aws_agent.py      # AI agent logic — Claude API calls and AWS execution
+│   │   └── processor.py      # Bridge between API layer and agent
+│   └── tools/
+│       └── tools.json        # Tool definitions exposed to Claude
+├── requirements.txt          # Python dependencies
+├── .env                      # Environment variables (never commit this)
+└── README.md                 # This file
 ```
 
 
