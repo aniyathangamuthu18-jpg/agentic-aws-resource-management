@@ -1,4 +1,4 @@
-# Agentic AWS Demo 
+# Agentic AWS Assistant
 
 An AI-powered AWS infrastructure management system that allows you to manage cloud resources through natural language conversations. Built with Claude AI, FastAPI, and Streamlit.
 
