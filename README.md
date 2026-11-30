@@ -1,8 +1,8 @@
-# Agentic AWS Demo 🤖
+# Agentic AWS Demo 
 
 An AI-powered AWS infrastructure management system that allows you to manage cloud resources through natural language conversations. Built with Claude AI, FastAPI, and Streamlit.
 
-## 🌟 Features
+## Features
 
 - **Natural Language Interface**: Manage AWS resources using plain English
 - **AI-Powered Tool Selection**: Claude automatically chooses the right AWS operations
@@ -11,7 +11,7 @@ An AI-powered AWS infrastructure management system that allows you to manage clo
 - **CloudWatch Monitoring**: Query logs and debug Lambda functions
 - **Conversational AI**: Context-aware conversations with memory
 
-## 🏗️ Architecture
+## Architecture
 
 ```
 User (Streamlit) → FastAPI → AI Agent (Claude) → AWS APIs → Response
@@ -23,7 +23,7 @@ User (Streamlit) → FastAPI → AI Agent (Claude) → AWS APIs → Response
 - **AI Agent**: Claude Haiku with function calling (`backend/core/`)
 - **AWS Integration**: Cloud Control API + CloudWatch Logs
 
-## 🚀 Quick Start
+## Quick Start
 
 ### Prerequisites
 
