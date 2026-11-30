@@ -1,40 +1,41 @@
-# RAG Documentation Assistant
+# Agentic AWS Resource Management
 
-**Ask a question about technical documentation and get an answer that points back to the source.**
+**Inspect AWS resources and investigate Lambda errors through a chat interface backed by live AWS APIs.**
 
-I built a retrieval-augmented generation pipeline for Markdown documentation. It combines keyword and semantic search so it can find exact API names as well as relevant passages when a question uses different wording. The CLI shows which sections were retrieved and cites the source file and heading in the generated answer.
+I built a Streamlit application that turns a natural-language request into an AWS operation. Claude selects a tool and supplies its arguments, a Python backend executes the call through boto3, and the application returns a plain-English summary of the AWS response.
 
-**Python · LangGraph · ChromaDB · Sentence Transformers · BM25 · OpenAI**
+**Python · FastAPI · Streamlit · Claude Haiku · boto3 · AWS Cloud Control API · CloudWatch Logs**
 
-## What I built
+## What it can do
 
-| Component | Implementation |
+| Example request | What the application does |
 | --- | --- |
-| Markdown ingestion | Splits documents at headings and subheadings to keep explanations and code examples together. Embeds the resulting chunks locally with `all-MiniLM-L6-v2` and stores them in ChromaDB. |
-| Hybrid retrieval | Combines BM25 keyword matching and vector similarity with Reciprocal Rank Fusion. The CLI prints both rankings and the final shortlist so you can inspect what the model sees. |
-| Answer generation | Uses LangGraph to coordinate retrieval, prompt construction and generation. GPT-4o mini is prompted to cite the retrieved sections and say when they lack enough information. |
+| “Show me my S3 buckets.” | Uses AWS Cloud Control to list resources and returns a preview. |
+| “Show me the configuration for this bucket.” | Looks up the resource by identifier and summarises its properties. |
+| “Check for errors in my Lambda function over the last two hours.” | Filters the function’s CloudWatch logs for `ERROR` entries and displays the returned records alongside a summary. |
+| “Create an S3 bucket.” | Prompts for missing details and submits the creation request once the required inputs are supplied. AWS returns a request token that can be used to check the outcome. |
 
-## What changed when I switched chunking strategies?
+## How it works
 
-I compared fixed-length windows with heading-based splitting on the two MCP documents included in the repository.
+- **Conversation** — [Streamlit](frontend/chat.py) keeps the chat history and passes it to a [FastAPI endpoint](backend/api/main.py) so the model can use context from earlier turns.
+- **Tool selection** — Claude selects an operation from [structured tool definitions](backend/tools/tools.json) and supplies the arguments for the backend.
+- **Execution and reporting** — The [Python agent](backend/core/aws_agent.py) calls AWS through boto3. A second model call summarises the result for the user.
 
-| Metric | Fixed-length windows | Heading-based splitting |
-| --- | ---: | ---: |
-| Total chunks | 83 | 39 |
-| Chunks with unmatched Markdown code fences | 34 | 0 |
+## Run locally
 
-Heading-based splitting produced **53% fewer chunks** and eliminated the unmatched code fences flagged by the comparison. This measures how well each splitter preserved Markdown structure on the bundled documents.
+Set `ANTHROPIC_API_KEY`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` and `AWS_DEFAULT_REGION` in your shell or a local `.env` file. Use a sandbox AWS account and start with read-only permissions for resource lookups and log queries.
 
-## Try it locally
-
-Set `OPENAI_API_KEY` in your shell or in a local `.env` file. Then run these commands from the repository root.
+From the repository root, install the dependencies and start the API.
 
 ```bash
 python -m pip install -r requirements.txt
-python demo/ingest_structure_based.py
-python demo/user_query.py "What is the difference between Stdio and Streamable HTTP?"
+python -m uvicorn backend.api.main:app --port 8000
 ```
 
-You can inspect the chunking comparison without an API key by running `python demo/chunking_comparison.py`.
+In a second terminal, start the chat interface.
 
-See the [project documentation](Project_Documentation.md) for the architecture and design trade-offs.
+```bash
+python -m streamlit run frontend/chat.py --server.port 8501
+```
+
+Open [localhost:8501](http://localhost:8501) to try the app.
